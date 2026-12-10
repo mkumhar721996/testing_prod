@@ -1,0 +1,146 @@
+schema: 1
+revision: 1
+based_on:
+  revision: null
+  ref: ''
+provenance:
+  source: architecture-bootstrap
+  work_item_id: TESTING-PROD-CHORE-002
+  run_id: run_af87d6d2c1c1
+  ref: run:run_af87d6d2c1c1
+nodes:
+- id: component:relational-database
+  name: Relational Database
+  kind: managed_service
+  layer: services
+  zone: data
+  repo: conn-github-eb0857bbf16d4d0ead091449a0683367
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: Primary datastore for application data; runs on PostgreSQL on AWS.
+  serves: []
+  rule: Application data is stored in PostgreSQL, written only by the Web API.
+  adrs:
+  - ADR-0003
+  status: existing
+  external: false
+- id: component:stripe-api
+  name: Stripe API
+  kind: managed_service
+  layer: services
+  zone: external
+  repo: conn-github-eb0857bbf16d4d0ead091449a0683367
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: Payment provider hosted by Stripe; the project only calls it.
+  serves: []
+  rule: Stripe is called only from the Web API.
+  adrs:
+  - ADR-0004
+  status: existing
+  external: false
+- id: component:web-api
+  name: Web API
+  kind: api_service
+  layer: apis
+  zone: application
+  repo: conn-github-eb0857bbf16d4d0ead091449a0683367
+  directory: apps/api
+  owner: ''
+  tech: {}
+  responsibility: REST API holding the business logic and the only writer of the database; TypeScript,
+    containerised as its own service separate from the Next.js app.
+  serves: []
+  rule: All business logic and database access live in the Web API, exposed as REST.
+  adrs:
+  - ADR-0002
+  status: existing
+  external: false
+- id: component:web-app
+  name: Web App
+  kind: web_ui
+  layer: clients
+  zone: client
+  repo: conn-github-eb0857bbf16d4d0ead091449a0683367
+  directory: apps/web
+  owner: ''
+  tech: {}
+  responsibility: Browser UI of the web application, built with Next.js and React in TypeScript; calls
+    the Web API over REST.
+  serves: []
+  rule: The Web App reaches data only through the Web API, never the database directly.
+  adrs:
+  - ADR-0001
+  status: existing
+  external: false
+- id: external:stripe-api
+  name: Stripe Api
+  kind: external_system
+  layer: other
+  zone: external
+  repo: ''
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: Payment provider hosted by Stripe; the project only calls it.
+  serves: []
+  rule: ''
+  adrs: []
+  status: existing
+  external: true
+edges:
+- id: component:web-api>component:relational-database
+  from: component:web-api
+  to: component:relational-database
+  kind: sync
+  protocol: ''
+  direction: forward
+  label: SQL
+  status: planned
+  adrs:
+  - ADR-0002
+  - ADR-0003
+- id: component:web-api>component:stripe-api
+  from: component:web-api
+  to: component:stripe-api
+  kind: sync
+  protocol: http
+  direction: forward
+  label: HTTPS/JSON
+  status: planned
+  adrs:
+  - ADR-0002
+  - ADR-0004
+- id: component:web-api>external:stripe-api
+  from: component:web-api
+  to: external:stripe-api
+  kind: sync
+  protocol: http
+  direction: forward
+  label: ''
+  status: existing
+  adrs:
+  - ADR-0002
+- id: component:web-app>component:web-api
+  from: component:web-app
+  to: component:web-api
+  kind: sync
+  protocol: http
+  direction: forward
+  label: HTTPS/JSON
+  status: planned
+  adrs:
+  - ADR-0001
+  - ADR-0002
+boundaries: []
+history:
+- revision: 1
+  based_on:
+    revision: null
+    ref: ''
+  source: architecture-bootstrap
+  work_item_id: TESTING-PROD-CHORE-002
+  run_id: run_af87d6d2c1c1
+  ref: run:run_af87d6d2c1c1
