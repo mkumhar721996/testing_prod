@@ -1,0 +1,111 @@
+openapi: 3.0.3
+info:
+  title: Web API
+  version: 0.1.0
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Cart:
+      type: object
+      required: [items, totalPence]
+      properties:
+        totalPence: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [menuItemId, name, quantity, unitPricePence, lineTotalPence]
+            properties:
+              menuItemId: { type: string }
+              name: { type: string }
+              quantity: { type: integer, minimum: 1, maximum: 99 }
+              unitPricePence: { type: integer }
+              lineTotalPence: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Unauthenticated:
+      description: Missing or unknown session token
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    CartOk:
+      description: The customer's cart
+      content: { application/json: { schema: { $ref: '#/components/schemas/Cart' } } }
+paths:
+  /cart:
+    get:
+      responses:
+        '200': { $ref: '#/components/responses/CartOk' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /cart/items:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [menuItemId]
+              properties:
+                menuItemId: { type: string }
+                quantity: { type: integer, minimum: 1, maximum: 99, default: 1 }
+      responses:
+        '201': { $ref: '#/components/responses/CartOk' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: menu_item_not_found }
+        '409': { description: menu_item_unavailable }
+  /cart/items/{menuItemId}:
+    parameters:
+      - { name: menuItemId, in: path, required: true, schema: { type: string } }
+    patch:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '200': { $ref: '#/components/responses/CartOk' }
+        '400': { description: quantity outside 1..99 or not an integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: cart_item_not_found }
+    delete:
+      responses:
+        '200': { $ref: '#/components/responses/CartOk' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /checkout/check:
+    post:
+      description: Read-only. Never changes the cart.
+      responses:
+        '200':
+          description: Cart can be paid
+          content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409':
+          description: cart_empty, or cart_not_payable with the affected items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [cart_empty, cart_not_payable] }
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      required: [menuItemId, name, reason]
+                      properties:
+                        menuItemId: { type: string }
+                        name: { type: string }
+                        reason: { type: string, enum: [unavailable, price_changed] }
+                        newPricePence: { type: integer }
+                        previousPricePence: { type: integer }
