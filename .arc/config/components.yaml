@@ -1,0 +1,77 @@
+version: 2
+components:
+  comp_web_app:
+    name: Web App
+    repo_ref: conn-github-eb0857bbf16d4d0ead091449a0683367
+    kind: web_ui
+    directory: apps/web
+    integrations:
+    - to: comp_web_api
+      interaction: sync
+      via: http
+      status: planned
+      evidence: 'API style: REST'
+      label: HTTPS/JSON
+    zone: client
+    rule: The Web App reaches data only through the Web API, never the database directly.
+    adr: ADR-0001
+    stack:
+      choices:
+        language: TypeScript
+        framework: Next.js (React)
+        package_manager: npm
+        testing_tool_e2e: Playwright
+        testing_tool_unit: Vitest
+  comp_web_api:
+    name: Web API
+    repo_ref: conn-github-eb0857bbf16d4d0ead091449a0683367
+    kind: api_service
+    directory: apps/api
+    integrations:
+    - to: comp_relational_database
+      interaction: sync
+      via: postgresql
+      status: planned
+      evidence: 'Datastore(s): PostgreSQL'
+      label: SQL
+    - to: comp_stripe_api
+      interaction: sync
+      via: http
+      status: planned
+      evidence: 'Integrations: Stripe'
+      label: HTTPS/JSON
+    - to: external:stripe-api
+      interaction: sync
+      via: http
+      status: planned
+      evidence: 'Integrations: Stripe'
+    zone: application
+    rule: All business logic and database access live in the Web API, exposed as REST.
+    adr: ADR-0002
+    stack:
+      choices:
+        language: TypeScript
+        framework: Fastify
+        libraries: Integration tests with Testcontainers
+        package_manager: npm
+        testing_tool_unit: Vitest
+  comp_relational_database:
+    name: Relational Database
+    repo_ref: conn-github-eb0857bbf16d4d0ead091449a0683367
+    kind: managed_service
+    zone: data
+    rule: Application data is stored in PostgreSQL, written only by the Web API.
+    adr: ADR-0003
+    stack:
+      choices:
+        managed_service: PostgreSQL on Amazon RDS
+  comp_stripe_api:
+    name: Stripe API
+    repo_ref: conn-github-eb0857bbf16d4d0ead091449a0683367
+    kind: managed_service
+    zone: external
+    rule: Stripe is called only from the Web API.
+    adr: ADR-0004
+    stack:
+      choices:
+        managed_service: Stripe
