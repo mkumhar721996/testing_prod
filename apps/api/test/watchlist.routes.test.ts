@@ -73,4 +73,16 @@ describe('POST /api/watchlist', () => {
     expect(res.statusCode).toBe(400);
     await app.close();
   });
+
+  it.each(['A'.repeat(11), 'AA PL', 'AAPL/../x', 'AAPL?x=1', 'AAÉL'])(
+    'answers 400 for the malformed symbol %j without storing it',
+    async (symbol) => {
+      const repo = new InMemoryWatchlistRepository([]);
+      const app = buildApp({ market: fakeProvider(), watchlist: repo });
+      const res = await app.inject({ method: 'POST', url: '/api/watchlist', payload: { symbol } });
+      expect(res.statusCode).toBe(400);
+      expect(await repo.list()).toEqual([]);
+      await app.close();
+    },
+  );
 });
