@@ -18,6 +18,17 @@ export function registerEmployeeRoutes(app: FastifyInstance, repo: EmployeeRepos
     return (await repo.get(id)) !== null;
   }
 
+  /** True when making `managerId` the manager of `id` would make `id` its own (direct or indirect) manager. */
+  async function createsCycle(id: string, managerId: string): Promise<boolean> {
+    const seen = new Set<string>();
+    for (let next: string | null = managerId; next && !seen.has(next); ) {
+      if (next === id) return true;
+      seen.add(next);
+      next = (await repo.get(next))?.managerId ?? null;
+    }
+    return false;
+  }
+
   async function duplicate(c: DuplicateCandidate, reply: FastifyReply) {
     const existing = await repo.findDuplicate(c);
     if (!existing) return false;
@@ -83,14 +94,21 @@ export function registerEmployeeRoutes(app: FastifyInstance, repo: EmployeeRepos
       if (deptId === undefined) fields.department = 'Select a department.';
       else patch.departmentId = deptId;
     }
-    if (patch.managerId && !(await managerExists(patch.managerId))) fields.managerId = 'Select a manager.';
+    if (patch.managerId && !fields.managerId) {
+      if (!(await managerExists(patch.managerId))) fields.managerId = 'Select a manager.';
+      else if (await createsCycle(id, patch.managerId)) fields.managerId = 'Select a different manager.';
+    }
     if (Object.keys(fields).length > 0) return invalid(reply, fields);
 
     const merged = { ...current, ...patch };
-    if (await duplicate({ workEmail: merged.workEmail, name: merged.name, startDate: merged.startDate, excludeId: id }, reply)) {
-      return reply;
+    const candidate = { workEmail: merged.workEmail, name: merged.name, startDate: merged.startDate, excludeId: id };
+    if (await duplicate(candidate, reply)) return reply;
+    try {
+      const updated = await repo.update(id, patch, request.actor.id);
+      return updated ?? reply.code(404).send({ code: 'not_found' });
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505' && (await duplicate(candidate, reply))) return reply;
+      throw err;
     }
-    const updated = await repo.update(id, patch, request.actor.id);
-    return updated ?? reply.code(404).send({ code: 'not_found' });
   });
 }

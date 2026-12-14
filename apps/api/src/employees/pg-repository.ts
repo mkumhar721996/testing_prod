@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { formatEmployeeNumber, matchesQuery, type EmployeeRepository } from './repository.js';
+import { formatEmployeeNumber, type EmployeeRepository } from './repository.js';
 import type {
   Department,
   DuplicateCandidate,
@@ -53,8 +53,20 @@ export class PgEmployeeRepository implements EmployeeRepository {
   constructor(private readonly pool: pg.Pool) {}
 
   async list(q?: string): Promise<EmployeeSummary[]> {
-    const { rows } = await this.pool.query(`${SELECT} ORDER BY e.name`);
-    return rows.map(toEmployee).filter((e) => matchesQuery(e, q));
+    const needle = q?.trim();
+    if (!needle) {
+      const { rows } = await this.pool.query(`${SELECT} ORDER BY e.name`);
+      return rows.map(toEmployee);
+    }
+    const pattern = `%${needle.replace(/[\\%_]/g, '\\$&')}%`;
+    const { rows } = await this.pool.query(
+      `${SELECT}
+       WHERE e.name ILIKE $1 OR e.work_email ILIKE $1
+          OR ('EMP-' || lpad(e.employee_number::text, 4, '0')) ILIKE $1
+       ORDER BY e.name`,
+      [pattern],
+    );
+    return rows.map(toEmployee);
   }
 
   async get(id: string): Promise<Employee | null> {

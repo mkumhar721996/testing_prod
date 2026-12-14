@@ -12,9 +12,14 @@ const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8081";
 
 export type Role = "hr_admin" | "manager" | "employee";
 
-/** The bearer token comes from the session cookie, or `API_TOKEN` for a shared deployment token. */
+/**
+ * The bearer token comes from the per-user session cookie. `API_TOKEN` is a dev/test shortcut only and is
+ * ignored in production, so an anonymous visitor never inherits a shared identity (the API answers 401).
+ */
 async function token(): Promise<string> {
-  return (await cookies()).get("session")?.value ?? process.env.API_TOKEN ?? "";
+  const session = (await cookies()).get("session")?.value;
+  if (session) return session;
+  return process.env.NODE_ENV === "production" ? "" : (process.env.API_TOKEN ?? "");
 }
 
 /** Reads the role claim for display only; the API verifies the token and enforces permissions. */

@@ -47,6 +47,33 @@ describe('PATCH /employees/:id (AC2)', () => {
     expect(res.json().existing.id).toBe(root.id);
   });
 
+  it('refuses to make an employee their own manager', async () => {
+    const { app, hr, id } = await created();
+    const res = await app.inject({ method: 'PATCH', url: `/employees/${id}`, headers: hr, payload: { managerId: id } });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().fields).toHaveProperty('managerId');
+  });
+
+  it('refuses a manager change that creates a reporting cycle', async () => {
+    const { app, hr, id, root } = await created();
+    const res = await app.inject({ method: 'PATCH', url: `/employees/${root.id}`, headers: hr, payload: { managerId: id } });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().fields).toHaveProperty('managerId');
+  });
+
+  it('answers 409 when the unique index catches a concurrent duplicate on update', async () => {
+    const { app, repo, hr, id, root } = await created();
+    const original = repo.findDuplicate.bind(repo);
+    let calls = 0;
+    repo.findDuplicate = async (c) => (++calls === 1 ? null : original(c));
+    repo.update = async () => {
+      throw Object.assign(new Error('unique'), { code: '23505' });
+    };
+    const res = await app.inject({ method: 'PATCH', url: `/employees/${id}`, headers: hr, payload: { workEmail: root.workEmail } });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().existing.id).toBe(root.id);
+  });
+
   it('returns 404 for an unknown record', async () => {
     const { app, hr } = await setup();
     const res = await app.inject({ method: 'PATCH', url: '/employees/nope', headers: hr, payload: { jobTitle: 'x' } });

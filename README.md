@@ -12,4 +12,5 @@ Provisioning order: `npm run migrate`, then `npm run seed:root` (creates the fir
 Web App (`apps/web`):
 
 - `API_BASE_URL`: base URL of the Web API (default `http://127.0.0.1:8081`).
-- `API_TOKEN`: bearer token used when there is no `session` cookie.
+- The bearer token is read from the per-user `session` cookie. With no cookie the API answers 401. Sign-in itself is out of scope for this release.
+- `API_TOKEN`: development-only fallback bearer token when there is no `session` cookie. It is ignored when `NODE_ENV=production`; never set it as a shared identity in a deployment.

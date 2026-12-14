@@ -1,15 +1,22 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from '../../src/db/migrate.js';
 import { seedRoot } from '../../src/db/seed-root.js';
 import { PgEmployeeRepository } from '../../src/employees/pg-repository.js';
 
+// These tests need a container runtime; where none is configured (no DOCKER_HOST, no local socket) they are skipped.
+const hasContainerRuntime =
+  Boolean(process.env.DOCKER_HOST) || existsSync('/var/run/docker.sock') || existsSync(`${homedir()}/.docker/run/docker.sock`);
+
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
 let repo: PgEmployeeRepository;
 
 beforeAll(async () => {
+  if (!hasContainerRuntime) return;
   container = await new PostgreSqlContainer('postgres:16-alpine').start();
   pool = new pg.Pool({ connectionString: container.getConnectionUri() });
   await migrate(pool);
@@ -21,7 +28,7 @@ afterAll(async () => {
   await container?.stop();
 });
 
-describe('employees on Postgres', () => {
+describe.skipIf(!hasContainerRuntime)('employees on Postgres', () => {
   it('applies the migration twice without error', async () => {
     expect(await migrate(pool)).toEqual([]);
   });
@@ -62,6 +69,8 @@ describe('employees on Postgres', () => {
 
     expect((await repo.list('priya')).map((e) => e.id)).toEqual([created.id]);
     expect((await repo.list(created.employeeNumber)).map((e) => e.id)).toEqual([created.id]);
+    expect(await repo.list('100%')).toEqual([]);
+    expect(await repo.list('_')).toEqual([]);
   });
 
   it('rejects a concurrent duplicate work email at the unique index', async () => {
