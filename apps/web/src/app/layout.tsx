@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import "../../design/tokens.css";
+import "../../design/prototype-utils.css";
+import "./shell.css";
 
 export const metadata = {
   title: "Web App",

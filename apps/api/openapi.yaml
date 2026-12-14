@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: Web API - employee records
+  version: 1.0.0
+security:
+  - bearerAuth: []
+paths:
+  /employees:
+    get:
+      summary: List or search employees (name, work email or employee number)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Employee summaries }
+        '401': { description: Missing or invalid token }
+    post:
+      summary: Create an employee (hr_admin only)
+      responses:
+        '201': { description: Created }
+        '403': { description: Not hr_admin }
+        '409': { description: "Duplicate person; body { code: duplicate_employee, existing: { id, employeeNumber, name } }" }
+        '422': { description: "Required field empty; body { code: validation_failed, fields }" }
+  /employees/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Read one employee
+      responses:
+        '200': { description: The employee }
+        '404': { description: Unknown id }
+    patch:
+      summary: Change personal or job details (hr_admin only)
+      responses:
+        '200': { description: Updated }
+        '403': { description: Not hr_admin }
+        '404': { description: Unknown id }
+        '409': { description: Would duplicate another person }
+        '422': { description: Would empty a required field }
+  /departments:
+    get:
+      summary: List departments
+      responses:
+        '200': { description: "[{ id, name }]" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
