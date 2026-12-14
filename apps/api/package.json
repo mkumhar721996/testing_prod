@@ -7,17 +7,24 @@
     "node": "22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && cp -r src/db/migrations dist/db/",
+    "migrate": "tsx src/db/migrate.ts",
+    "seed:root": "tsx src/db/seed-root.ts",
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "fastify": "^5.2.0"
+    "@types/pg": "^8.23.1",
+    "fastify": "^5.2.0",
+    "jose": "^5.10.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^10.28.0",
     "@types/node": "^22.10.0",
+    "testcontainers": "^10.28.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
