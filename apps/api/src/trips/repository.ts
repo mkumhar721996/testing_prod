@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Activity, NewActivity, Trip, TripRepository } from './types.js';
 
 function seedTrip(): Trip {
@@ -64,8 +65,7 @@ export function createInMemoryTripRepository(): TripRepository {
       const trip = trips.get(id);
       const day = trip?.days[dayIndex];
       if (!trip || !day) return undefined;
-      const count = trip.days.reduce((n, d) => n + d.activities.length, 0);
-      const activity: Activity = { id: `TRIP-${101 + count}`, ...input, cost: 0, done: false };
+      const activity: Activity = { id: `TRIP-${randomUUID()}`, ...input, cost: 0, done: false };
       day.activities.push(activity);
       return activity;
     },

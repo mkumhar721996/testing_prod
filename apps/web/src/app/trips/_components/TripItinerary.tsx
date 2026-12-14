@@ -25,17 +25,29 @@ export function TripItinerary({ tripId }: { tripId: string }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    setStatus("loading");
-    fetchTrip(tripId)
-      .then((t) => {
-        setTrip(t);
-        setStatus("ready");
-      })
-      .catch(() => setStatus("error"));
-  }, [tripId]);
+  const load = useCallback(
+    (isStale: () => boolean = () => false) => {
+      setStatus("loading");
+      fetchTrip(tripId)
+        .then((t) => {
+          if (isStale()) return;
+          setTrip(t);
+          setStatus("ready");
+        })
+        .catch(() => {
+          if (!isStale()) setStatus("error");
+        });
+    },
+    [tripId],
+  );
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    let stale = false;
+    load(() => stale);
+    return () => {
+      stale = true;
+    };
+  }, [load]);
 
   useEffect(() => {
     if (!toast) return;
@@ -56,10 +68,12 @@ export function TripItinerary({ tripId }: { tripId: string }) {
   async function addActivity(input: NewActivityInput) {
     if (!trip) return;
     const activity = await postActivity(trip.id, input);
-    setTrip({
-      ...trip,
-      days: trip.days.map((d, i) => (i === input.dayIndex ? { ...d, activities: [...d.activities, activity] } : d)),
-    });
+    setTrip((prev) =>
+      prev && {
+        ...prev,
+        days: prev.days.map((d, i) => (i === input.dayIndex ? { ...d, activities: [...d.activities, activity] } : d)),
+      },
+    );
     setFilter("all");
     setDialogOpen(false);
     setToast(`Activity added to Day ${input.dayIndex + 1}`);
@@ -114,7 +128,7 @@ export function TripItinerary({ tripId }: { tripId: string }) {
               <strong>We could not load this trip</strong>
               <span>Your plans are safe. Check your connection and try again.</span>
               <div>
-                <button className="btn btn-secondary btn-sm" type="button" onClick={load}>
+                <button className="btn btn-secondary btn-sm" type="button" onClick={() => load()}>
                   Try again
                 </button>
               </div>

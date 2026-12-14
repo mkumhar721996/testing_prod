@@ -12,7 +12,7 @@ const addActivitySchema = {
     properties: {
       title: { type: 'string', pattern: '\\S' },
       dayIndex: { type: 'integer', minimum: 0 },
-      time: { type: 'string', pattern: '^\\d{2}:\\d{2}$' },
+      time: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
       kind: { type: 'string', enum: [...activityKinds] },
     },
   },

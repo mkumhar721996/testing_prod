@@ -22,7 +22,9 @@ export function AddActivityDialog({ dayLabels, onSubmit, onCancel }: Props) {
   const [failed, setFailed] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => titleRef.current?.focus(), []);
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -61,7 +63,7 @@ export function AddActivityDialog({ dayLabels, onSubmit, onCancel }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               aria-invalid={invalid || undefined}
-              aria-describedby="a-err"
+              aria-describedby={invalid ? "a-err" : undefined}
             />
             {invalid && (
               <p className="field-error" id="a-err" role="alert">
