@@ -1,0 +1,25 @@
+/* Classes of the dashboard prototype that the design system's stylesheet does not define; tokens only. */
+.dash-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--density-gap); align-items: start; }
+@media (max-width: 1023px) { .dash-body { grid-template-columns: minmax(0, 1fr); } }
+.gain { color: var(--color-success-text); }
+.loss { color: var(--color-danger-text); }
+.chart-box { position: relative; height: calc(var(--space-10) * 2); }
+.line-chart { width: 100%; height: 100%; display: block; }
+.chart-line { fill: none; stroke-width: calc(var(--border-width) * 2); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.chart-line-1 { stroke: var(--color-viz-1); }
+.chart-line-2 { stroke: var(--color-viz-2); }
+.symbol { font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); }
+.sort-pair { display: inline-flex; gap: var(--space-1); align-items: center; }
+.sort-pair .btn { min-width: var(--control-height-sm); padding-inline: var(--space-1); }
+.table tbody tr[tabindex] { cursor: pointer; }
+.table tbody tr[aria-current="true"] { background: var(--color-primary-soft); }
+.search-field { position: relative; flex: 1 1 14rem; max-width: var(--container-sm); }
+.search-field .icon { position: absolute; left: var(--space-2); top: 50%; translate: 0 -50%; color: var(--color-fg-faint); pointer-events: none; }
+.search-field .input { padding-left: var(--space-5); width: 100%; }
+.search-results { position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-dropdown); margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; }
+.search-results .btn { width: 100%; justify-content: flex-start; }
+.panel-list { display: flex; flex-direction: column; }
+.panel-list .list-row { justify-content: space-between; gap: var(--space-2); }
+.news-list { margin: 0; padding-left: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
+.tile-skeleton { height: calc(var(--space-7) + var(--space-2)); }
+.row-skeleton { height: var(--density-row-height); }

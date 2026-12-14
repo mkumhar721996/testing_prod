@@ -1,0 +1,210 @@
+openapi: 3.0.3
+info:
+  title: Web API
+  version: 0.1.0
+paths:
+  /api/market/overview:
+    get:
+      summary: Index tiles, top gainers and losers, news and upcoming IPOs
+      responses:
+        '200':
+          description: Market overview from the market data feed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Overview' }
+        '502': { $ref: '#/components/responses/FeedUnavailable' }
+  /api/watchlist:
+    get:
+      summary: Watchlist rows with the feed price
+      responses:
+        '200':
+          description: Rows in watchlist order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Quote' }
+        '502': { $ref: '#/components/responses/FeedUnavailable' }
+    post:
+      summary: Add a symbol to the watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol]
+              properties:
+                symbol: { type: string }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '200':
+          description: Already on the watchlist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { description: Missing symbol }
+        '404': { description: Unknown symbol }
+        '502': { $ref: '#/components/responses/FeedUnavailable' }
+  /api/symbols:
+    get:
+      summary: Symbol search
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Matching symbols
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    symbol: { type: string }
+                    name: { type: string }
+        '502': { $ref: '#/components/responses/FeedUnavailable' }
+  /api/stocks/{symbol}/history:
+    get:
+      summary: Price history of a stock for a range
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string } }
+        - { name: range, in: query, required: true, schema: { type: string, enum: ['1D', '1W', '1M', '1Y'] } }
+      responses:
+        '200':
+          description: Price points
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  range: { type: string }
+                  points: { type: array, items: { type: number } }
+        '400': { description: Invalid range }
+        '502': { $ref: '#/components/responses/FeedUnavailable' }
+  /api/sip:
+    get:
+      summary: The SIP plan
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SipPlan' }
+    patch:
+      summary: Change the monthly amount (minimum 25, no step rule)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [monthlyAmount]
+              properties:
+                monthlyAmount: { type: number, minimum: 25 }
+      responses:
+        '200':
+          description: Updated plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SipPlan' }
+        '400':
+          description: Amount below the minimum; the stored amount is unchanged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [amount_too_small] }
+                  message: { type: string }
+  /api/sip/pause:
+    post:
+      summary: Pause the SIP
+      responses:
+        '200':
+          description: Updated plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SipPlan' }
+  /api/sip/resume:
+    post:
+      summary: Resume the SIP
+      responses:
+        '200':
+          description: Updated plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SipPlan' }
+components:
+  responses:
+    FeedUnavailable:
+      description: The market data feed cannot be reached
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, enum: [market_data_unavailable] }
+  schemas:
+    Quote:
+      type: object
+      required: [symbol, name, price, change, volume]
+      properties:
+        symbol: { type: string }
+        name: { type: string }
+        price: { type: number }
+        change: { type: number, description: Percent change today }
+        volume: { type: number }
+    Overview:
+      type: object
+      properties:
+        indices:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              value: { type: number }
+              change: { type: number }
+        gainers: { type: array, items: { $ref: '#/components/schemas/Quote' } }
+        losers: { type: array, items: { $ref: '#/components/schemas/Quote' } }
+        news:
+          type: array
+          items:
+            type: object
+            properties:
+              title: { type: string }
+        ipos:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol: { type: string }
+              name: { type: string }
+              date: { type: string }
+              priceRange: { type: string }
+        asOf: { type: string, format: date-time }
+    SipPlan:
+      type: object
+      properties:
+        status: { type: string, enum: [Active, Paused] }
+        monthlyAmount: { type: number }
+        nextDebit: { type: string }
+        totalInvested: { type: number }
+        currentValue: { type: number }
+        invested: { type: array, items: { type: number } }
+        value: { type: array, items: { type: number } }
+        instalments:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string }
+              amount: { type: number }
+              units: { type: number }
+              status: { type: string }
