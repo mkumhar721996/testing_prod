@@ -1,0 +1,14 @@
+.day-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.activity { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--density-padding); }
+.activity-meta { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.trip-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--space-10), 1fr)); gap: var(--density-gap); }
+.days-scroll { overflow-x: auto; padding-bottom: var(--space-1); }
+.days-scroll .kanban { min-width: min-content; }
+.day-col { min-width: calc(var(--space-10) * 2); }
+.col-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-1); }
+.skeleton-card { height: calc(var(--space-10) * 0.7); border-radius: var(--radius-card); }
+.skeleton-title { height: var(--space-3); width: 50%; }
+.wrap { overflow-wrap: anywhere; }
+.activity-id { font-family: var(--font-family-mono); }
+.chip { min-height: var(--control-height-md); }
+.breadcrumb a { display: inline-flex; align-items: center; min-height: var(--control-height-md); }

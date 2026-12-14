@@ -1,26 +1,5 @@
 /* Design tokens, generated from tokens.json (contract 2): edit that, not this file. */
-
-@font-face {
-  font-family: "Inter";
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  src: url("fonts/inter-400.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter";
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  src: url("fonts/inter-600.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  src: url("fonts/jetbrains-mono-400.woff2") format("woff2");
-}
+/* @font-face rules are omitted until the woff2 files are vendored into design/fonts (see fonts/README.md); the --font-family-* fallbacks apply. */
 
 :root,
 [data-theme="light"] {
