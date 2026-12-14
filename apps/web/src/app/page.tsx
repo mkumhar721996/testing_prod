@@ -1,9 +1,5 @@
-import { greeting } from "@/lib/greeting";
+import { Dashboard } from "@/components/Dashboard";
 
 export default function Home() {
-  return (
-    <main>
-      <h1>{greeting()}</h1>
-    </main>
-  );
+  return <Dashboard />;
 }
